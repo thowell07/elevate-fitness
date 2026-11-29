@@ -121,6 +121,45 @@ test('reportText is plain, dash-free, and carries the note', () => {
   assert.match(text, /Travel week - hotel breakfasts$/);
 });
 
+test('report carries the InBody scans from the four weeks up to its last day, oldest first', () => {
+  const metricScans = [
+    { id: 'c', date: '2026-11-27', weight: 180.2, skeletalMuscleMass: 90.1, percentBodyFat: 12.4, bodyFatMass: 22.3, trunkFatMass: 10.9 },
+    { id: 'out-after', date: '2026-11-28', weight: 181 },
+    { id: 'a', date: '2026-11-14', weight: '181.5', skeletalMuscleMass: '89.6', percentBodyFat: '', bodyFatMass: null },
+    { id: 'out-before', date: '2026-10-29', weight: 182 },
+    { id: 'edge', date: '2026-10-30', weight: 183.4 },
+    { id: 'before-food', date: '2026-11-13', weight: 182.2 },
+    { id: 'b', date: '2026-11-20T09:15:00Z', weight: 180.9, trunkFatMass: 0 },
+    { id: 'undated', weight: 180 },
+  ];
+  const report = buildReport({ entries: [], metricScans, startDate: '2026-11-14', endDate: '2026-11-27' });
+  // Food covers Nov 14 to Nov 27. Scans reach back to the same weekday four weeks before Nov 27.
+  assert.equal(report.scanStartDate, '2026-10-30');
+  assert.deepEqual(report.scans.map((scan) => scan.id), ['edge', 'before-food', 'a', 'b', 'c']);
+  // Text numbers become numbers, blanks stay null and never read as zero, a real zero stays zero.
+  assert.deepEqual(report.scans[2], { id: 'a', date: '2026-11-14', weight: 181.5, skeletalMuscleMass: 89.6, percentBodyFat: null, bodyFatMass: null, trunkFatMass: null });
+  assert.equal(report.scans[3].date, '2026-11-20');
+  assert.equal(report.scans[3].trunkFatMass, 0);
+
+  const text = reportText(report);
+  assert.match(text, /InBody scans, Oct 30 to Nov 27\n/);
+  assert.match(text, /- Oct 30, weight 183\.4 lb\n/);
+  assert.match(text, /- Nov 14, weight 181\.5 lb, SMM 89\.6 lb\n/);
+  assert.match(text, /- Nov 27, weight 180\.2 lb, SMM 90\.1 lb, body fat 12\.4%, body fat mass 22\.3 lb, trunk fat 10\.9 lb/);
+  assert.doesNotMatch(text, /Oct 29|Nov 28/);
+
+  const none = buildReport({ entries: [], startDate: '2026-11-14', endDate: '2026-11-27' });
+  assert.deepEqual(none.scans, []);
+  assert.match(reportText(none), /No InBody scans, Oct 30 to Nov 27/);
+
+  // A report longer than four weeks widens the scan window to its own first day.
+  const long = buildReport({ entries: [], metricScans, startDate: '2026-10-01', endDate: '2026-11-27' });
+  assert.equal(long.scanStartDate, '2026-10-01');
+  assert.deepEqual(long.scans.map((scan) => scan.id), ['out-before', 'edge', 'before-food', 'a', 'b', 'c']);
+  // The window crosses a month and a year boundary by calendar days.
+  assert.equal(buildReport({ entries: [], startDate: '2027-01-01', endDate: '2027-01-14' }).scanStartDate, '2026-12-17');
+});
+
 test('reportCSV writes one escaped row per item in date order', () => {
   const tricky = item({ name: 'Chili, "homemade"', quantityText: '1 bowl,\nbig' });
   const entries = [entry('2026-11-15', 0, 0, { items: [tricky], meal: 'dinner' }), entry('2026-11-14', 0, 0, { items: [item(), item({ name: 'Rice again' })], meal: null }), entry('2026-12-01', 0, 0, { items: [item()] })];

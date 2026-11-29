@@ -539,6 +539,9 @@ button.food-basis { display: inline-flex; align-items: center; min-height: 44px;
 .food-days .is-hit { font-weight: 700; }
 .food-days .is-gap th, .food-days .is-gap td { color: var(--muted); }
 .food-days .is-gap td { padding-left: 6px; font-style: italic; text-align: left; }
+.food-scans { display: grid; gap: 10px; }
+.food-scan-table .c-scan { width: 62px; }
+.food-scan-key { margin: 0; color: var(--muted); font-size: 12px; }
 .food-form { padding: 12px; border-radius: var(--radius); background: var(--sunk); }
 .food-form small { margin-top: -6px; }
 .field .unit-input > span { letter-spacing: 0; text-transform: none; }
