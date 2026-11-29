@@ -246,6 +246,39 @@ const FOOD_COLUMNS = [
   { label: 'W/E', width: 32, align: 'center' },
 ];
 
+const SCAN_COLUMNS = [
+  { label: 'Scan date', width: 112, align: 'left' },
+  { label: 'Weight lb', width: 80, align: 'right' },
+  { label: 'SMM lb', width: 80, align: 'right' },
+  { label: 'Body fat %', width: 80, align: 'right' },
+  { label: 'Body fat lb', width: 80, align: 'right' },
+  { label: 'Trunk fat lb', width: 80, align: 'right' },
+];
+const scanValue = (value) => n1(value) || '-';
+
+// InBody scans dated inside the report range. Small enough to stay with its heading.
+const drawScans = (doc, report) => {
+  const scans = report.scans || [];
+  doc.y += 4;
+  doc.heading('InBody scans', 12);
+  if (!scans.length) {
+    doc.paragraph('No InBody scans in this range.', { gap: 2 });
+    return;
+  }
+  doc.paragraph(`${scans.length} scan${scans.length === 1 ? '' : 's'} in this range, oldest first. SMM is skeletal muscle mass.`, { size: 9, gap: 2 });
+  const size = BODY;
+  doc.ensure(40);
+  drawHeader(doc, SCAN_COLUMNS, size);
+  doc.onNewPage = (d) => { d.paragraph('InBody scans, continued', { size: 9, bold: true, gap: 2 }); drawHeader(d, SCAN_COLUMNS, size); };
+  scans.forEach((scan) => {
+    const row = layoutRow(SCAN_COLUMNS, [tableDay(scan.date), scanValue(scan.weight), scanValue(scan.skeletalMuscleMass), scanValue(scan.percentBodyFat), scanValue(scan.bodyFatMass), scanValue(scan.trunkFatMass)], size);
+    doc.ensure(row.height);
+    drawRow(doc, SCAN_COLUMNS, row, size);
+    doc.rule(doc.y, { weight: 0.25 });
+  });
+  doc.onNewPage = null;
+};
+
 const summaryRows = (report) => {
   const { averages: avg, targets: t } = report;
   const logged = report.daysLogged;
@@ -298,6 +331,8 @@ const drawSummaryPage = (doc, report, note, generatedAt) => {
     lines.forEach((line, i) => doc.text(line, MARGIN_X + labelW, doc.y + BODY + i * lh));
     doc.y += lines.length * lh + 3;
   });
+
+  drawScans(doc, report);
 
   const extra = String(note || '').trim();
   if (extra) {

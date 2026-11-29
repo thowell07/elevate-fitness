@@ -101,7 +101,21 @@ const daysBetween = (startDate, endDate) => {
 };
 const average = (values, round) => (values.length ? round(values.reduce((a, b) => a + b, 0) / values.length) : null);
 
-export const buildReport = ({ entries = [], targets, startDate, endDate, workoutSessions = [] } = {}) => {
+// A scan value as a number, or null when it was never recorded. A blank never reads as zero.
+const scanNumber = (value) => {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
+export const SCAN_FIELDS = ['weight', 'skeletalMuscleMass', 'percentBodyFat', 'bodyFatMass', 'trunkFatMass'];
+// InBody scans dated inside the range (both ends included), oldest first.
+export const scansInRange = (metricScans = [], startDate, endDate) => (metricScans || [])
+  .map((scan) => ({ ...scan, date: String(scan?.date || '').slice(0, 10) }))
+  .filter((scan) => scan.date && scan.date >= startDate && scan.date <= endDate)
+  .sort((a, b) => a.date.localeCompare(b.date))
+  .map((scan) => ({ id: scan.id, date: scan.date, ...Object.fromEntries(SCAN_FIELDS.map((key) => [key, scanNumber(scan[key])])) }));
+
+export const buildReport = ({ entries = [], targets, startDate, endDate, workoutSessions = [], metricScans = [] } = {}) => {
   const resolved = resolveTargets(targets);
   const dates = daysBetween(startDate, endDate);
   const inRange = (entries || []).filter((entry) => entry.date >= startDate && entry.date <= endDate);
@@ -153,6 +167,7 @@ export const buildReport = ({ entries = [], targets, startDate, endDate, workout
       kcalShare: totalKcal > 0 ? kcalOf(weighedItems) / totalKcal : null,
     },
     sessionsCompleted,
+    scans: scansInRange(metricScans, startDate, endDate),
   };
 };
 
@@ -188,6 +203,22 @@ export const reportText = (report, { note } = {}) => {
     lines.push('No meals logged in this range');
   }
   lines.push(`Workouts completed ${report.sessionsCompleted}`);
+  const scans = report.scans || [];
+  if (scans.length) {
+    lines.push('InBody scans in this range');
+    scans.forEach((scan) => {
+      const parts = [
+        scan.weight != null && `weight ${scan.weight} lb`,
+        scan.skeletalMuscleMass != null && `SMM ${scan.skeletalMuscleMass} lb`,
+        scan.percentBodyFat != null && `body fat ${scan.percentBodyFat}%`,
+        scan.bodyFatMass != null && `body fat mass ${scan.bodyFatMass} lb`,
+        scan.trunkFatMass != null && `trunk fat ${scan.trunkFatMass} lb`,
+      ].filter(Boolean);
+      lines.push(`- ${shortDay(scan.date)}, ${parts.length ? parts.join(', ') : 'no values recorded'}`);
+    });
+  } else {
+    lines.push('No InBody scans in this range');
+  }
   const extra = String(note || '').trim();
   if (extra) lines.push('', extra);
   // Generated copy never carries an em or en dash, even from a pasted note.

@@ -25,6 +25,9 @@ export const longDate = (date) => `${WEEKDAYS[weekdayOf(date)]}, ${MONTHS[Number
 export const shortDate = (date) => `${MONTHS[Number(date.slice(5, 7)) - 1]} ${Number(date.slice(8, 10))}`;
 // "Sat 11/14" for the report table.
 export const tableDay = (date) => `${WEEKDAYS[weekdayOf(date)].slice(0, 3)} ${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
+// InBody scan rows in the coach report: a short date, and one decimal with a hyphen for a value never recorded.
+export const scanDay = (date) => shortDate(date);
+export const scanValue = (value, suffix = '') => (value == null || !Number.isFinite(Number(value)) ? '-' : `${(Math.round(Number(value) * 10) / 10).toFixed(1)}${suffix}`);
 export const rangeText = (start, end) => (start.slice(0, 4) === end.slice(0, 4)
   ? `${shortDate(start)} to ${shortDate(end)}`
   : `${shortDate(start)}, ${start.slice(0, 4)} to ${shortDate(end)}, ${end.slice(0, 4)}`);

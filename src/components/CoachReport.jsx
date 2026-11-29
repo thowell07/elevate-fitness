@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildReport, reportText } from '../lib/nutrition.js';
-import { gapsLine, gramsText, kcalText, percentText, rangeText, reportRange, signedDelta, tableDay, weekendLine, weekendOverCount } from './foodFormat.js';
+import { todayISO } from '../lib/utils.js';
+import { gapsLine, gramsText, kcalText, percentText, rangeText, reportRange, scanDay, scanValue, signedDelta, tableDay, weekendLine, weekendOverCount } from './foodFormat.js';
 
 const NOTE_KEY = 'elevate-food-coach-note';
 const readNote = () => {
@@ -13,7 +14,18 @@ const writeNote = (value) => {
 const RANGES = [['14', 'Last 14 days'], ['30', 'Last 30'], ['custom', 'Custom']];
 
 // Coach report. Unlogged days stay gaps and never count as zero.
-export default function CoachReport({ data, targets, today, onBack }) {
+export default function CoachReport({ data, targets, today: openedOn, onBack }) {
+  // The report always ends on the day he is looking at it. A phone that kept the app open
+  // overnight picks up the new day when the app comes back to the front.
+  const [today, setToday] = useState(openedOn);
+  useEffect(() => { setToday(openedOn); }, [openedOn]);
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState !== 'hidden') setToday(todayISO()); };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('focus', refresh);
+    return () => { document.removeEventListener('visibilitychange', refresh); window.removeEventListener('pageshow', refresh); window.removeEventListener('focus', refresh); };
+  }, []);
   const [mode, setMode] = useState('14');
   const [custom, setCustom] = useState(() => reportRange('14', today));
   const [note, setNote] = useState(readNote);
@@ -36,10 +48,13 @@ export default function CoachReport({ data, targets, today, onBack }) {
 
   const range = reportRange(mode, today, custom);
   const report = useMemo(
-    () => (range.error ? null : buildReport({ entries: data.foodEntries || [], targets, startDate: range.startDate, endDate: range.endDate, workoutSessions: data.workoutSessions || [] })),
-    [range.error, range.startDate, range.endDate, data.foodEntries, data.workoutSessions, targets],
+    () => (range.error ? null : buildReport({ entries: data.foodEntries || [], targets, startDate: range.startDate, endDate: range.endDate, workoutSessions: data.workoutSessions || [], metricScans: data.metricScans || [] })),
+    [range.error, range.startDate, range.endDate, data.foodEntries, data.workoutSessions, data.metricScans, targets],
   );
   const hasData = Boolean(report?.daysLogged);
+  const scans = report?.scans || [];
+  // Scans alone are still worth handing over, even in a range with no meals.
+  const canShare = hasData || scans.length > 0;
   // A new range starts clean. Old share and copy messages described a different report.
   useEffect(() => { setShareStatus(''); setProblem(''); }, [mode, range.startDate, range.endDate]);
   const gaps = report ? report.daysInRange - report.daysLogged : 0;
@@ -48,7 +63,7 @@ export default function CoachReport({ data, targets, today, onBack }) {
   const changeNote = (value) => { setNote(value); writeNote(value); };
 
   const sharePdf = async () => {
-    if (!hasData || sharing) return;
+    if (!canShare || sharing) return;
     setSharing(true);
     setProblem('');
     setShareStatus('');
@@ -66,7 +81,7 @@ export default function CoachReport({ data, targets, today, onBack }) {
   };
 
   const copyText = async () => {
-    if (!hasData) return;
+    if (!canShare) return;
     setProblem('');
     setShareStatus('');
     try {
@@ -143,13 +158,41 @@ export default function CoachReport({ data, targets, today, onBack }) {
         </>
       )}
 
+      {report && (
+        <section className="food-scans" aria-label="InBody scans in this range">
+          <div className="section-heading"><h2>InBody</h2><span>{scans.length} in range</span></div>
+          {scans.length ? (
+            <>
+              <table className="food-days food-scan-table">
+                <caption className="sr-only">InBody scans dated inside this range, oldest first.</caption>
+                <colgroup><col className="c-scan" /><col /><col /><col /><col /><col /></colgroup>
+                <thead><tr><th scope="col">Scan</th><th scope="col">Weight</th><th scope="col">SMM</th><th scope="col">PBF</th><th scope="col">BFM</th><th scope="col">Trunk</th></tr></thead>
+                <tbody>
+                  {scans.map((scan) => (
+                    <tr key={scan.id || scan.date}>
+                      <th scope="row">{scanDay(scan.date)}</th>
+                      <td>{scanValue(scan.weight)}</td>
+                      <td>{scanValue(scan.skeletalMuscleMass)}</td>
+                      <td>{scanValue(scan.percentBodyFat, '%')}</td>
+                      <td>{scanValue(scan.bodyFatMass)}</td>
+                      <td>{scanValue(scan.trunkFatMass)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="food-scan-key">Weight, SMM, BFM and trunk fat in lb.</p>
+            </>
+          ) : <p className="empty">No InBody scans in this range.</p>}
+        </section>
+      )}
+
       <label className="field">
         <span>Note for your coach</span>
         <textarea rows={3} autoCapitalize="sentences" value={note} onChange={(event) => changeNote(event.target.value)} placeholder="Anything he should know about these days" />
       </label>
-      <button className="primary-button" disabled={!hasData || sharing} onClick={sharePdf}>{sharing ? 'Making the PDF...' : 'Share PDF'}</button>
+      <button className="primary-button" disabled={!canShare || sharing} onClick={sharePdf}>{sharing ? 'Making the PDF...' : 'Share PDF'}</button>
       <div className="button-row food-confirm-actions">
-        <button className="secondary-button" disabled={!hasData} onClick={copyText}>{copied || 'Copy as text'}</button>
+        <button className="secondary-button" disabled={!canShare} onClick={copyText}>{copied || 'Copy as text'}</button>
         <button className="text-button" onClick={onBack}>Back to food</button>
       </div>
       {problem && <p className="notice error" role="alert">{problem}</p>}

@@ -183,6 +183,31 @@ test('meal headings are never the last thing on a page', async () => {
   });
 });
 
+test('the summary lists every InBody scan in the range, or says there are none', async () => {
+  const { entries } = fixture();
+  const metricScans = [
+    { id: 's1', date: '2026-11-13', weight: 199.9 },
+    { id: 's2', date: '2026-11-17', weight: 181.5, skeletalMuscleMass: 89.6, percentBodyFat: 12.4, bodyFatMass: 22.5, trunkFatMass: 11 },
+    { id: 's3', date: '2026-11-26', weight: 180.2, skeletalMuscleMass: 90.1, percentBodyFat: 12.1, bodyFatMass: 21.8, trunkFatMass: null },
+  ];
+  const report = buildReport({ entries, metricScans, targets: { kcal: 2310, protein: 180, carbs: 150, fat: 110 }, startDate: '2026-11-14', endDate: '2026-11-27' });
+  const pdf = readPdf(await buildReportPdf({ report, entries, note: NOTE, generatedAt }));
+  const summary = pdf.pages.slice(0, 2).map((page) => page.text).join(' ');
+  assert.match(summary, /InBody scans/);
+  assert.match(summary, /2 scans in this range/);
+  assert.match(summary, /Tue 11\/17 181\.5 89\.6 12\.4 22\.5 11\.0/);
+  assert.match(summary, /Thu 11\/26 180\.2 90\.1 12\.1 21\.8 -/);
+  assert.ok(!pdf.text.includes('199.9'), 'a scan before the range must stay out');
+  // No two text runs collide after the new section pushed the page down.
+  pdf.pages.forEach((page, n) => {
+    const seen = new Set();
+    page.runs.forEach((run) => { const key = `${run.x}|${run.y}`; assert.ok(!seen.has(key), `page ${n + 1} draws twice at ${key}`); seen.add(key); });
+  });
+
+  const bare = readPdf(await buildReportPdf({ report: buildReport({ entries, startDate: '2026-11-14', endDate: '2026-11-27' }), entries, generatedAt }));
+  assert.match(bare.pages[0].text, /No InBody scans in this range\./);
+});
+
 test('odd characters never throw and print safely', async () => {
   assert.equal(toPdfSafe('Café “homemade” ½ cup 🍮 – ā ⅓ 中'), 'Café "homemade" ½ cup - a 1/3 ?');
   assert.equal(toPdfSafe('👍🏽 thumbs'), ' thumbs');
