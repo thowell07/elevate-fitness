@@ -159,12 +159,12 @@ export default function CoachReport({ data, targets, today: openedOn, onBack }) 
       )}
 
       {report && (
-        <section className="food-scans" aria-label="InBody scans in this range">
-          <div className="section-heading"><h2>InBody</h2><span>{scans.length} in range</span></div>
+        <section className="food-scans" aria-label="InBody scans">
+          <div className="section-heading"><h2>InBody</h2><span>{rangeText(report.scanStartDate, report.endDate)}</span></div>
           {scans.length ? (
             <>
               <table className="food-days food-scan-table">
-                <caption className="sr-only">InBody scans dated inside this range, oldest first.</caption>
+                <caption className="sr-only">InBody scans from {rangeText(report.scanStartDate, report.endDate)}, oldest first.</caption>
                 <colgroup><col className="c-scan" /><col /><col /><col /><col /><col /></colgroup>
                 <thead><tr><th scope="col">Scan</th><th scope="col">Weight</th><th scope="col">SMM</th><th scope="col">PBF</th><th scope="col">BFM</th><th scope="col">Trunk</th></tr></thead>
                 <tbody>
@@ -180,9 +180,9 @@ export default function CoachReport({ data, targets, today: openedOn, onBack }) 
                   ))}
                 </tbody>
               </table>
-              <p className="food-scan-key">Weight, SMM, BFM and trunk fat in lb.</p>
+              <p className="food-scan-key">{scans.length} scan{scans.length === 1 ? '' : 's'}{report.scanStartDate < report.startDate ? ' from the last 4 weeks' : ''}. Weight, SMM, BFM and trunk fat in lb.</p>
             </>
-          ) : <p className="empty">No InBody scans in this range.</p>}
+          ) : <p className="empty">No InBody scans from {rangeText(report.scanStartDate, report.endDate)}.</p>}
         </section>
       )}
 

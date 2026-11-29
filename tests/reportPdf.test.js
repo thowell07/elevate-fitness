@@ -183,10 +183,11 @@ test('meal headings are never the last thing on a page', async () => {
   });
 });
 
-test('the summary lists every InBody scan in the range, or says there are none', async () => {
+test('the summary lists every InBody scan from the last four weeks, or says there are none', async () => {
   const { entries } = fixture();
   const metricScans = [
-    { id: 's1', date: '2026-11-13', weight: 199.9 },
+    { id: 's0', date: '2026-10-29', weight: 199.9 },
+    { id: 's1', date: '2026-11-03', weight: 183 },
     { id: 's2', date: '2026-11-17', weight: 181.5, skeletalMuscleMass: 89.6, percentBodyFat: 12.4, bodyFatMass: 22.5, trunkFatMass: 11 },
     { id: 's3', date: '2026-11-26', weight: 180.2, skeletalMuscleMass: 90.1, percentBodyFat: 12.1, bodyFatMass: 21.8, trunkFatMass: null },
   ];
@@ -194,10 +195,11 @@ test('the summary lists every InBody scan in the range, or says there are none',
   const pdf = readPdf(await buildReportPdf({ report, entries, note: NOTE, generatedAt }));
   const summary = pdf.pages.slice(0, 2).map((page) => page.text).join(' ');
   assert.match(summary, /InBody scans/);
-  assert.match(summary, /2 scans in this range/);
+  assert.match(summary, /3 scans from Oct 30 to Nov 27/);
+  assert.match(summary, /Tue 11\/3 183\.0 - - - -/);
   assert.match(summary, /Tue 11\/17 181\.5 89\.6 12\.4 22\.5 11\.0/);
   assert.match(summary, /Thu 11\/26 180\.2 90\.1 12\.1 21\.8 -/);
-  assert.ok(!pdf.text.includes('199.9'), 'a scan before the range must stay out');
+  assert.ok(!pdf.text.includes('199.9'), 'a scan older than four weeks must stay out');
   // No two text runs collide after the new section pushed the page down.
   pdf.pages.forEach((page, n) => {
     const seen = new Set();
@@ -205,7 +207,7 @@ test('the summary lists every InBody scan in the range, or says there are none',
   });
 
   const bare = readPdf(await buildReportPdf({ report: buildReport({ entries, startDate: '2026-11-14', endDate: '2026-11-27' }), entries, generatedAt }));
-  assert.match(bare.pages[0].text, /No InBody scans in this range\./);
+  assert.match(bare.pages[0].text, /No InBody scans from Oct 30 to Nov 27\./);
 });
 
 test('odd characters never throw and print safely', async () => {

@@ -256,16 +256,17 @@ const SCAN_COLUMNS = [
 ];
 const scanValue = (value) => n1(value) || '-';
 
-// InBody scans dated inside the report range. Small enough to stay with its heading.
+// InBody scans from the report's scan window (four weeks back, or the whole range when that is longer).
 const drawScans = (doc, report) => {
   const scans = report.scans || [];
+  const window = `${shortDay(report.scanStartDate || report.startDate)} to ${shortDay(report.endDate)}`;
   doc.y += 4;
   doc.heading('InBody scans', 12);
   if (!scans.length) {
-    doc.paragraph('No InBody scans in this range.', { gap: 2 });
+    doc.paragraph(`No InBody scans from ${window}.`, { gap: 2 });
     return;
   }
-  doc.paragraph(`${scans.length} scan${scans.length === 1 ? '' : 's'} in this range, oldest first. SMM is skeletal muscle mass.`, { size: 9, gap: 2 });
+  doc.paragraph(`${scans.length} scan${scans.length === 1 ? '' : 's'} from ${window}, oldest first. SMM is skeletal muscle mass.`, { size: 9, gap: 2 });
   const size = BODY;
   doc.ensure(40);
   drawHeader(doc, SCAN_COLUMNS, size);

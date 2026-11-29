@@ -115,9 +115,18 @@ export const scansInRange = (metricScans = [], startDate, endDate) => (metricSca
   .sort((a, b) => a.date.localeCompare(b.date))
   .map((scan) => ({ id: scan.id, date: scan.date, ...Object.fromEntries(SCAN_FIELDS.map((key) => [key, scanNumber(scan[key])])) }));
 
+// Scans reach back four weeks from the report's last day, so the coach sees the trend behind a two-week food report.
+// The same weekday four weeks back counts. A longer report range widens the scan window to match it.
+export const SCAN_WINDOW_DAYS = 28;
+export const scanWindowStart = (startDate, endDate) => {
+  const fourWeeksBack = addDays(endDate, -SCAN_WINDOW_DAYS);
+  return startDate < fourWeeksBack ? startDate : fourWeeksBack;
+};
+
 export const buildReport = ({ entries = [], targets, startDate, endDate, workoutSessions = [], metricScans = [] } = {}) => {
   const resolved = resolveTargets(targets);
   const dates = daysBetween(startDate, endDate);
+  const scanStartDate = scanWindowStart(startDate, endDate);
   const inRange = (entries || []).filter((entry) => entry.date >= startDate && entry.date <= endDate);
   const byDate = new Map();
   inRange.forEach((entry) => { if (!byDate.has(entry.date)) byDate.set(entry.date, []); byDate.get(entry.date).push(entry); });
@@ -167,7 +176,8 @@ export const buildReport = ({ entries = [], targets, startDate, endDate, workout
       kcalShare: totalKcal > 0 ? kcalOf(weighedItems) / totalKcal : null,
     },
     sessionsCompleted,
-    scans: scansInRange(metricScans, startDate, endDate),
+    scanStartDate,
+    scans: scansInRange(metricScans, scanStartDate, endDate),
   };
 };
 
@@ -204,8 +214,9 @@ export const reportText = (report, { note } = {}) => {
   }
   lines.push(`Workouts completed ${report.sessionsCompleted}`);
   const scans = report.scans || [];
+  const scanWindow = `${shortDay(report.scanStartDate || report.startDate)} to ${shortDay(report.endDate)}`;
   if (scans.length) {
-    lines.push('InBody scans in this range');
+    lines.push(`InBody scans, ${scanWindow}`);
     scans.forEach((scan) => {
       const parts = [
         scan.weight != null && `weight ${scan.weight} lb`,
@@ -217,7 +228,7 @@ export const reportText = (report, { note } = {}) => {
       lines.push(`- ${shortDay(scan.date)}, ${parts.length ? parts.join(', ') : 'no values recorded'}`);
     });
   } else {
-    lines.push('No InBody scans in this range');
+    lines.push(`No InBody scans, ${scanWindow}`);
   }
   const extra = String(note || '').trim();
   if (extra) lines.push('', extra);
