@@ -32,6 +32,7 @@ import HabitTiles from './components/HabitTiles';
 import CardioLog from './components/CardioLog';
 import LiftsView, { LiftTrend } from './components/LiftsView';
 import FoodView from './components/FoodView';
+import GymChecklist, { GymChecklistCard } from './components/GymChecklist';
 import { sortEntries, sortFoods } from './lib/nutrition';
 import { isAllowedEmail, isAuthTokenError, isSupabaseConfigured, supabase } from './lib/supabase';
 import { buildLegacyImport, getLegacySummary } from './lib/migration';
@@ -521,6 +522,7 @@ const HomeDashboard = ({ data, setActiveTab, startPlan, exportData, storeMode, l
   return <div className="screen today-screen">
     <header className="today-header"><Logo /><span>{formatDate(todayISO())}</span></header>
     {preview && <div className="info-strip">Preview · Sample data stays in this tab. No cloud writes.</div>}
+    {!session && <GymChecklistCard open={() => { setActiveTab('checklist'); window.scrollTo(0, 0); }} />}
     {(legacySummary.workouts + legacySummary.habitDays + legacySummary.metrics) > 0 && <section className="ledger-section"><h2 className="section-title">Earlier Elevate data found</h2><button className="secondary-button" onClick={importLegacy}>Import legacy data</button></section>}
     <section className="today-primary">
       <p className="label">{session ? 'Pick up where you left off' : todaysPlan ? 'Today' : 'Make time for yourself'}</p>
@@ -1864,6 +1866,7 @@ export default function App() {
         {activeTab === 'history' && <HistoryView sessions={data.workoutSessions} exportData={exportData} deleteSession={deleteWorkoutSession} reviewPlan={reviewPlan} saveRoutine={setRoutineSource} />}
         {activeTab === 'habits' && <HabitTracker habitLogs={data.habitLogs} saveHabitLog={saveHabitLog} />}
         {activeTab === 'metrics' && <MetricsView scans={data.metricScans} saveMetricScan={saveMetricScan} />}
+        {activeTab === 'checklist' && <GymChecklist onBack={() => setActiveTab('home')} />}
         {activeTab === 'food' && <FoodView data={data} saveFoodEntry={saveFoodEntry} deleteFoodEntry={deleteFoodEntry} saveMyFood={saveMyFood} deleteMyFood={deleteMyFood} saveNutritionTargets={saveNutritionTargets} />}
       </main>
       {activeTab !== 'active' && <RestTimer variant="pill" session={session} updateSession={saveActiveSession} openWorkout={() => setActiveTab('active')} />}
@@ -1871,8 +1874,10 @@ export default function App() {
       <nav className="bottom-nav" aria-label="Main navigation">
         {navItems.map((item) => {
           const IconComponent = item.icon;
+          // The checklist opens from Today, so Today stays lit while it is open.
+          const current = activeTab === item.id || (item.id === 'home' && activeTab === 'checklist');
           return (
-            <button key={item.id} className={activeTab === item.id ? 'active' : ''} aria-current={activeTab === item.id ? 'page' : undefined} onClick={() => { if (item.id === 'plan') setDraft(null); setNotice(''); setActiveTab(item.id); }}>
+            <button key={item.id} className={current ? 'active' : ''} aria-current={current ? 'page' : undefined} onClick={() => { if (item.id === 'plan') setDraft(null); setNotice(''); setActiveTab(item.id); }}>
               <IconComponent size={21} />
               <span>{item.label}</span>
             </button>

@@ -555,6 +555,39 @@ button.food-basis { display: inline-flex; align-items: center; min-height: 44px;
 .food-targets[open] { gap: 12px; }
 .food-back { align-self: flex-start; }
 
+/* Pre-gym checklist */
+.checklist-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-align: left; }
+.checklist-card:active { transform: scale(.99); }
+.checklist-card-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); }
+.checklist-card.ready { border-color: var(--good); }
+.checklist-card.ready .checklist-card-icon { background: var(--good-soft); color: var(--good); }
+.checklist-card-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.checklist-card-text strong { font-size: 17px; }
+.checklist-card-text small { color: var(--muted); font-size: 14px; }
+.checklist-card > svg { flex: none; color: var(--muted); }
+.checklist-back { align-self: flex-start; margin: -8px 0 -12px; }
+.checklist-header { display: grid; gap: 6px; }
+.checklist-modes .chip { flex: 1; min-height: 48px; }
+.checklist-status { padding: 12px; border-radius: var(--radius); background: var(--sunk); font-weight: 700; font-variant-numeric: tabular-nums; }
+.checklist-status.ready { background: var(--good-soft); color: var(--good); }
+.checklist-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.checklist-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font-size: 17px; text-align: left; }
+.checklist-box { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 30px; height: 30px; border: 2px solid var(--ink); border-radius: var(--radius); background: var(--surface); }
+.checklist-row.done .checklist-box { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.checklist-row.done .checklist-label { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.checklist-label { min-width: 0; overflow-wrap: anywhere; }
+.checklist-list.nice .checklist-row { font-size: 16px; }
+.checklist-list.nice .checklist-box { border-color: var(--faint); }
+.checklist-note { font-size: 14px; }
+.checklist-footer { flex-wrap: wrap; }
+.checklist-footer > .ghost-button { flex: 0 0 auto; }
+.checklist-restore { align-self: flex-start; }
+.checklist-edit-row { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.checklist-edit-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.checklist-edit-actions { display: flex; align-items: center; gap: 8px; }
+.checklist-edit-actions .text-button { margin-left: auto; }
+.checklist-add > .secondary-button { justify-self: start; }
+
 @media (max-width: 360px) {
   :root { --gutter: 14px; }
   .food-left-num { font-size: 64px; }
@@ -565,6 +598,7 @@ button.food-basis { display: inline-flex; align-items: center; min-height: 44px;
   .display-title { font-size: 42px; }
   .today-primary .display-title { font-size: 46px; }
   .two-col, .three-col { grid-template-columns: 1fr; }
+  .checklist-edit-controls { grid-template-columns: 1fr; }
   .log-set { grid-template-columns: 24px minmax(0, 1fr) 48px; gap: 8px; }
   .check-button { width: 48px; }
   .log-set.set-next .unit-input input { font-size: 31px; }
